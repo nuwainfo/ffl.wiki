@@ -28,7 +28,7 @@ ffl ./somefile.zip
 - [Step 5: Share with ffl using your sish tunnel](#step-5-share-with-ffl-using-your-sish-tunnel)
 - [Troubleshooting](#troubleshooting)
 - [Security notes](#security-notes)
-
+- [🏢 Enterprise & Managed Tunnel Solutions](#-enterprise--managed-tunnel-solutions)
 ---
 
 ## What you’ll build
@@ -423,3 +423,21 @@ If your users don’t want to use the default SSH key, they can provide a key ex
   "tun.example.com"
 ]
 ```
+
+---
+
+## 🏢 Enterprise & Managed Tunnel Solutions
+
+While `sish` is a great open-source starting point for self-hosting, we recognize that some organizations have stricter environment requirements or need a more "turn-key" solution.
+
+If your use case requires any of the following, we offer **Commercial Tunnel Licenses** and **Custom Private Relay** deployments:
+
+* **Standard HTTPS Only (Port 443):** No need to open additional SSH ports (like `2222`). Our enterprise tunnel works entirely over HTTPS, making it compatible with existing corporate firewalls and load balancers.
+* **Seamless Integration:** Access our integrated tunnel agent that works out-of-the-box within the `ffl` binary, eliminating the need for external client installations.
+* **Audit & Compliance:** Centralized logging of active tunnels, transfer statistics, and IP allowlisting to meet security standards.
+* **Dedicated Infrastructure:** Private relay instances ensuring your data residency and sovereignty requirements are fully met.
+
+### ✨ Get in Touch
+Have specific requirements or need a managed solution that "just works"? We're happy to help you find the best fit for your organization. 
+
+Reach out to us at **[support@fastfilelink.com](mailto:support@fastfilelink.com)** to discuss custom integrations or enterprise licensing.
