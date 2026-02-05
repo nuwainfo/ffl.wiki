@@ -384,7 +384,7 @@ You should see a non-empty `result` array containing your zone.
 ### Cloudflare API “400 Bad Request” when querying `/zones?name=...`
 
 - This almost always means the token is **invalid** or **not scoped** to the zone.
-- Recreate the token with **Zone:Read** + **DNS:Edit** for `nuwainfo.com`, then update `le-config.yml` and restart the `letsencrypt-dns` container.
+- Recreate the token with **Zone:Read** + **DNS:Edit** for `example.com`, then update `le-config.yml` and restart the `letsencrypt-dns` container.
 
 ### “Permission denied (publickey)”
 
