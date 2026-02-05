@@ -297,7 +297,7 @@ Add a custom tunnel entry named `my_sish`. This will:
 > Replace `tun.example.com` and `2222` as needed.
 
 <details>
-<summary>Click to view a minimal <code>tunnels.json</code> snippet for <code>my_sish</code></summary>
+<summary>Click to view a minimal <code>tunnels.json</code> snippet for <code>my_sish (Linux/Mac)</code></summary>
 
 ```json
 {
@@ -325,6 +325,46 @@ Add a custom tunnel entry named `my_sish`. This will:
 ```
 
 </details>
+
+<details>
+<summary>Click to view a minimal <code>tunnels.json</code> snippet for <code>my_sish (Windows)</code></summary>
+
+```json
+{
+  "tunnels": {
+    "my_sish": {
+      "name": "Self-hosted sish (Windows-friendly)",
+      "binary": "C:\\Windows\\System32\\OpenSSH\\ssh.exe",
+      "args": [
+        "-T",
+        "-p",
+        "2222",
+        "-o",
+        "ExitOnForwardFailure=yes",
+        "-o",
+        "ServerAliveInterval=30",
+        "-o",
+        "ServerAliveCountMax=3",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "StrictHostKeyChecking=no",
+        "-o",
+        "UserKnownHostsFile=NUL",
+        "-R",
+        "80:127.0.0.1:{port}",
+        "sish.nuwainfo.com"
+      ],
+      "url_pattern": "https://[^\\s/]+",
+      "timeout": 30,
+      "enabled": true
+    }
+  }
+}
+```
+
+</details>
+
 
 ### Notes on the configuration
 
