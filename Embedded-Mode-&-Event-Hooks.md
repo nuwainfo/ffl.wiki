@@ -1,7 +1,7 @@
 # Embedded Mode & Event Hooks
 
 This guide explains how to use `ffl` as an embeddable transfer core inside your own GUI, mobile app, MCP server, automation service, or any other host application.  
-> If you only want to share files from a terminal, the normal CLI is enough. If you want your own program to start `ffl`, receive progress updates, get the share link, handle errors, provide previews, or generate thumbnails, this is the guide you should read.
+> 💡 **Tip:** If you only want to share files from a terminal, the normal CLI is enough. If you want your own program to start `ffl`, receive progress updates, get the share link, handle errors, provide previews, or generate thumbnails, this is the guide you should read.
 
 ---
 
@@ -23,6 +23,8 @@ In this mode, `ffl` prints text output, QR codes, error messages, and share link
 - Reuse the same transfer core across Android, desktop GUI, MCP servers, or other environments.
 
 **Embedded Mode** means keeping `ffl` focused on being the transfer core, while the host application handles platform integration, UI, file permissions, event handling, previews, and lifecycle management.
+
+> 🧩 **Design idea:** `ffl` should not need to know whether it is running inside a terminal, Android service, MCP server, or desktop GUI. The host application owns the platform-specific behavior; `ffl` owns the transfer.
 
 You can think of it like this:
 
@@ -88,6 +90,8 @@ ffl ./photo.jpg --hook http://127.0.0.1:18080/events
 When an event happens, `ffl` sends it to this endpoint with HTTP `POST`.
 
 This is the most common mode for GUIs, Android apps, and MCP servers.
+
+> 🔒 **Security Note:** For embedded applications, the Hook server should normally bind to `127.0.0.1` only. It is an internal IPC channel, not a public web API.
 
 ### 2.2 JSONL file mode
 
@@ -167,6 +171,8 @@ After handling the event, the Hook server usually returns:
 
 If the Hook server only receives events and updates UI, returning `{"ok": true}` is enough.
 
+> ✅ **Practical Start:** Your first Hook server can be very small: parse JSON, dispatch by `event`, update state, and return `{"ok": true}`. Add advanced behavior only when you need it.
+
 However, Hooks are not limited to passive event reporting. In more advanced Embedded Mode flows, the Hook server can also return data to `ffl`, such as custom endpoint routes, sidecar data, or instructions that tell `ffl` that a certain platform-specific capability is handled by the host application.
 
 ---
@@ -201,6 +207,8 @@ Return JSON
 The Android `EventServer` implementation follows exactly this pattern. It only handles `POST /events`, calls `onEvent(eventName, eventData)` when an event arrives, and returns the JSON result from the handler. If the handler does not return anything special, it returns a default success response.
 
 This design is intentionally small. A Hook server does not need to be a full web framework. In most embedded applications, it only runs on `127.0.0.1` and only serves the `ffl` subprocess started by the same application.
+
+> 💡 **Tip:** Keep the Hook server boring. The less framework code it depends on, the easier it is to embed into mobile apps, services, and tests.
 
 ---
 
@@ -249,6 +257,8 @@ ffl-mcp stores the link and returns it to the AI Agent
 This example demonstrates one of the most important uses of Hooks:
 
 **They turn `ffl` from an interactive CLI program into a programmatically controlled transfer service.**
+
+> 🤖 **Real-world validation:** This is why the MCP integration is a useful reference: it shows how an agent-facing service can control `ffl` without scraping terminal output.
 
 ---
 
@@ -306,6 +316,8 @@ The important part is the design concept, not the Android-specific code:
 - The app can use native Android APIs to generate thumbnails and video frames.
 
 This keeps the `ffl` core cross-platform, while Android handles the platform-specific parts.
+
+> 📱 **Android Note:** Android storage is a good stress test for Embedded Mode. If the design can handle `content://`, multiple selected URIs, foreground service lifecycle, notifications, and preview generation, it is usually flexible enough for simpler desktop or server integrations too.
 
 ---
 
@@ -365,6 +377,8 @@ This is especially useful for previews and thumbnails, because thumbnail generat
 
 If all of this logic were built directly into the `ffl` core, the core would become much heavier and more platform-dependent. With Hook endpoint routing, `ffl` only needs to know: “this endpoint is provided by the host application.”
 
+> 🧠 **Rule of thumb:** Put transfer protocol logic in `ffl`; put platform-native preview logic in the host application.
+
 ---
 
 ## 9. Upload Sidecar: letting the host generate preview data
@@ -403,6 +417,8 @@ This design has two important benefits.
 First, `ffl` does not need to know how Android reads images, decodes videos, or handles `content://` URIs.
 
 Second, the app can control preview quality, caching, timeouts, and error handling.
+
+> ⚙️ **Implementation Note:** Sidecar generation is allowed to be asynchronous. `/upload/tell` can start the work and report an estimated size, while `/upload/sidecar/fetch` waits for the prepared result.
 
 In practice, this allows the Android app to support:
 
@@ -445,7 +461,7 @@ App Controller
          └── expose session state
 ```
 
-The most error-prone part is usually not Hook itself, but lifecycle management:
+> ⚠️ **Important:** The most error-prone part is usually not Hook itself, but lifecycle management:
 
 - The Hook server should be ready before starting `ffl`.
 - When the subprocess exits, the Hook server should be stopped.
@@ -505,6 +521,8 @@ When the transfer is completed or the session is closed:
 
 Embedded Mode usually runs locally, but you should still define a clear security boundary.
 
+> 🔒 **Security Note:** Treat Hook and VFS as internal control/data channels. They may carry file names, local paths, share links, preview metadata, and other sensitive information.
+
 ### 12.1 Bind the Hook server to localhost only
 
 Prefer:
@@ -557,6 +575,8 @@ Do not turn the Hook server into an arbitrary proxy, and do not allow arbitrary 
 ---
 
 ## 13. Troubleshooting
+
+> 🛠️ **Debugging Tip:** When diagnosing Embedded Mode issues, check startup order first: Hook/VFS server readiness, then subprocess arguments, then event delivery, then cleanup.
 
 ### Hook server does not receive events
 
@@ -692,6 +712,8 @@ This gives several benefits:
 
 If you want to integrate Embedded Mode into your own project, a good path is:
 
+> 🚀 **Suggested path:** Start with JSONL, then HTTP Hook, then subprocess lifecycle, then endpoint routing, and only add VFS when your file source requires it.
+
 ### Step 1: Start with JSONL Hook
 
 ```bash
@@ -740,7 +762,7 @@ Examples include Android `content://`, multiple independent URIs, or app-managed
 
 The core idea of Embedded Mode is simple:
 
-> The host application starts `ffl`; `ffl` sends events back through Hook; when platform-specific behavior is needed, the host application can also respond to `ffl` requests through Hook endpoint routing.
+> ✨ **Summary:** The host application starts `ffl`; `ffl` sends events back through Hook; when platform-specific behavior is needed, the host application can also respond to `ffl` requests through Hook endpoint routing.
 
 This model has already been validated in two real environments:
 
