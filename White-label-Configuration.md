@@ -8,7 +8,7 @@ This feature is perfect for photographers, freelancers, and agencies who want to
 
 ## ⚙️ How it Works
 
-Customizing your download page is as simple as creating a `_brand.json` (or `brand.json`) file. This file acts as your style guide, defining everything from visuals to HTML content. 
+Customizing your download page is as simple as creating a `~/.fastfilelink/brand.json` file. This file acts as your style guide, defining everything from visuals to HTML content. 
 
 > **⚠️ Addon Requirement:** > The White-label branding feature relies on our official server infrastructure. It requires the **Features addon** to be enabled and is not available in the pure offline/open-source build.
 
@@ -70,7 +70,7 @@ Here is a real-world example used by a professional photography studio. It inclu
 {
     "title": "Mountain Marta Photography",
     "whiteLabelName": "Marta",
-    "logoUrl": "http://127.0.0.1:8000/media/white_label/logo/whiteLabel_8_Marta_logo_M8zIi5v.png",
+    "logoUrl": "https://static.showit.co/200/NgUo1QbjRHi1_vqrSVj32A/158241/final_tree.png",
     "logoLink": "https://mountainmartaphotography.com/about",
     "backgroundImageUrl": null,
     "backgroundColor": "#ffffff",
