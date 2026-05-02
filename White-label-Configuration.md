@@ -22,7 +22,7 @@ Inside your account settings dashboard, you can configure everything visually.
 
 ### 🛠️ Manual Approach: Local JSON Schema
 
-If you prefer to keep your configuration strictly local or want to version-control your brand settings, you can manually create a `_brand.json` (or `brand.json`) file in your working directory. This file acts as your style guide.
+If you prefer to keep your configuration strictly local or want to version-control your brand settings, you can manually create a `~/.fastfilelink/brand.json` file. This file acts as your style guide.
 
 Here is a breakdown of the properties you can configure in your JSON file:
 
