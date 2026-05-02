@@ -10,7 +10,7 @@ This feature is perfect for photographers, freelancers, and agencies who want to
 
 Customizing your download page is as simple as creating a `~/.fastfilelink/brand.json` file. This file acts as your style guide, defining everything from visuals to HTML content. 
 
-> **⚠️ Addon Requirement:** > The White-label branding feature relies on our official server infrastructure. It requires the **Features addon** to be enabled and is not available in the pure offline/open-source build.
+> **⚠️ Addon Requirement:** The White-label branding feature relies on our official server infrastructure. It requires the **Features addon** to be enabled and is not available in the pure offline/open-source build (this limitation only applies if you are using the specifically stripped-down `fflo.com` binary).
 
 ### 💡 Recommended Approach: Use the Web Dashboard
 
