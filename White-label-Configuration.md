@@ -14,7 +14,7 @@ Customizing your download page is as simple as creating a `~/.fastfilelink/brand
 
 ### 💡 Recommended Approach: Use the Web Dashboard
 
-Hand-crafting a JSON file with HEX codes and HTML can be tedious and prone to formatting errors. Instead, we highly recommend **registering for a free account** and using our Web UI.
+Hand-crafting a JSON file with HEX codes and HTML can be tedious and prone to formatting errors. Instead, we highly recommend **[registering for a free account](https://pixiu.nuwainfo.com/cart/product/18/add/?returnUrl=https%3A%2F%2Ffastfilelink.com)** and using our Web UI.
 
 Inside your account settings dashboard, you can configure everything visually. 
 * **Zero Local Config:** Once configured online, the `ffl` CLI will automatically fetch and apply your White-label settings whenever you share a file—no local files required!
