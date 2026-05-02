@@ -12,7 +12,17 @@ Customizing your download page is as simple as creating a `~/.fastfilelink/brand
 
 > **⚠️ Addon Requirement:** > The White-label branding feature relies on our official server infrastructure. It requires the **Features addon** to be enabled and is not available in the pure offline/open-source build.
 
-### Configuration Schema
+### 💡 Recommended Approach: Use the Web Dashboard
+
+Hand-crafting a JSON file with HEX codes and HTML can be tedious and prone to formatting errors. Instead, we highly recommend **registering for a free account** and using our Web UI.
+
+Inside your account settings dashboard, you can configure everything visually. 
+* **Zero Local Config:** Once configured online, the `ffl` CLI will automatically fetch and apply your White-label settings whenever you share a file—no local files required!
+* **Multiple Themes:** The dashboard allows you to create and save **multiple brand profiles**. You can easily switch between different themes depending on the specific client or project you are delivering files to.
+
+### 🛠️ Manual Approach: Local JSON Schema
+
+If you prefer to keep your configuration strictly local or want to version-control your brand settings, you can manually create a `_brand.json` (or `brand.json`) file in your working directory. This file acts as your style guide.
 
 Here is a breakdown of the properties you can configure in your JSON file:
 
