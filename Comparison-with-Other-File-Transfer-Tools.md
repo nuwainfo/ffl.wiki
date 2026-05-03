@@ -118,9 +118,11 @@ This section is intentionally more technical. It focuses on what is on the wire,
 | Main trust / handoff primitive | HTTPS link + optional auth / recipient verification | Shared code phrase | Wormhole code / PAKE | Ticket / protocol identity | Code / pairing model |
 | Key establishment | WebRTC DTLS; optional file-level E2EE | PAKE / code phrase | PAKE / wormhole code | TLS + iroh protocol | PAKE-style / protocol dependent |
 | E2EE scope | Optional AES-256-GCM file-level E2EE | End-to-end encrypted transfer | End-to-end encrypted transfer | Encrypted transport / verified blobs | End-to-end encryption model |
-| Integrity | AEAD tags / checksum verification | Encrypted-channel integrity | Protocol-dependent encrypted transit | BLAKE3-verified blobs | Protocol-dependent |
+| Integrity | Auto-checksum after download (CLI/browser); `/checksum` endpoint for manual BLAKE2b verification; AEAD tags in E2EE mode | Encrypted-channel integrity | Protocol-dependent encrypted transit | BLAKE3-verified blobs | Protocol-dependent |
 | Relay / server visibility | Relay or upload storage stays zero-knowledge under E2EE | Relay sees metadata; contents encrypted | Mailbox / transit metadata exists | Relay metadata exists | Relay metadata exists |
 | Metadata exposure | P2P may reveal peer IP; relay mode hides direct peer path | Relay sees both sides | Direct mode may reveal peer IP | Direct mode may reveal peer IP | Direct mode may reveal peer IP |
+
+> ✅ **ffl checksum note:** `ffl` performs strict checksum verification after completion on both CLI and browser downloads. Advanced users can also fetch the expected checksum from the `/checksum` endpoint and verify the downloaded file manually with `b2sum`.
 
 > 🔒 **Security note:** These tools optimize for different threat models. For sensitive transfers, use E2EE, recipient verification, short lifetimes, and download limits where available.
 
