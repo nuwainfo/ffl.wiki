@@ -15,9 +15,9 @@ This page starts with CLI-first tools, then compares `ffl` with app-first, serve
 - [Hardcore comparison: connectivity, routing, and crypto model](#hardcore-comparison-connectivity-routing-and-crypto-model)
   - [Connectivity and routing](#connectivity-and-routing)
   - [Security model](#security-model)
-- [App-first comparison: LocalSend-like tools](#app-first-comparison-localsend-like-tools)
-- [Server-hosted comparison: transfer.sh-like services](#server-hosted-comparison-transfersh-like-services)
-- [Browser-first comparison: PairDrop / Snapdrop-like tools](#browser-first-comparison-pairdrop--snapdrop-like-tools)
+- [App-first comparison: local-network sharing apps](#app-first-comparison-local-network-sharing-apps)
+- [Server-hosted comparison: temporary upload services](#server-hosted-comparison-temporary-upload-services)
+- [Browser-first comparison: web sharing tools](#browser-first-comparison-web-sharing-tools)
 - [Sync and remote-copy tools](#sync-and-remote-copy-tools)
 - [Where `ffl` fits](#where-ffl-fits)
 - [References](#references)
@@ -126,65 +126,70 @@ This section is intentionally more technical. It focuses on what is on the wire,
 
 ---
 
-## App-first comparison: LocalSend-like tools
+## App-first comparison: local-network sharing apps
 
-LocalSend is an excellent app-first tool for nearby devices on the same local network.
+These tools are usually optimized for nearby devices, same-LAN discovery, and friendly app UX. They are not bad alternatives; they solve a different job.
 
-This is a different category from CLI-first transfer tools, but users may still compare them because both solve “send files between devices.”
+Examples: **LocalSend**, **LANDrop**, **Warpinator**, and platform-native tools such as **AirDrop** / **Quick Share**.
 
-| Dimension | ffl | LocalSend-like tools |
-|---|---:|---:|
-| Primary model | HTTPS link delivery | Nearby-device app sharing |
-| Best environment | Internet or mixed networks | Same LAN / local Wi-Fi |
-| Receiver install required | No, browser / `curl` works | Usually app installed on both sides |
-| One-to-many link sharing | ✅⭐ | ➖ |
-| P2P / direct path | ✅ WebRTC when possible | ✅ Local network |
-| Relay / internet fallback | ✅ | Usually not the main model |
-| Works well for non-technical recipients | ✅ link click | ✅ app UI |
-| CLI / automation | ✅⭐ | ❌ / limited |
-| Embeddable engine | ✅⭐ | ❌ / not the main goal |
+| Dimension | ffl | LocalSend | LANDrop | Warpinator | AirDrop / Quick Share |
+|---|---:|---:|---:|---:|---:|
+| Primary model | HTTPS link delivery | Nearby-device app sharing | LAN device sharing | LAN device sharing | Native nearby sharing |
+| Best environment | Internet / mixed networks | Same LAN | Same LAN | Same LAN | Nearby native devices |
+| Browser / `curl` receiver | ✅⭐ | ❌ | ❌ | ❌ | ❌ |
+| Receiver app required | ❌ | ✅ | ✅ | ✅ | Built-in / platform-specific |
+| Same-LAN UX | ✅ | ✅⭐ | ✅⭐ | ✅⭐ | ✅⭐ |
+| Internet-ready link | ✅⭐ | ❌ | ❌ | ❌ | ❌ |
+| Natural one-to-many link | ✅⭐ | ➖ | ➖ | ➖ | ❌ |
+| CLI / automation friendly | ✅⭐ | ➖ | ❌ / limited | ❌ / limited | ❌ |
+| Embeddable transfer engine | ✅⭐ | ❌ | ❌ | ❌ | ❌ |
 
-> 📱 **Practical takeaway:** LocalSend is great for nearby devices. `ffl` is better when you want an internet-ready HTTPS link that works with browsers, `curl`, automation, or embedded hosts.
+> 📱 **Practical takeaway:** Local-network apps are great for nearby devices. `ffl` is better when you want an internet-ready HTTPS link that works with browsers, `curl`, automation, or embedded hosts.
 
 ---
 
-## Server-hosted comparison: transfer.sh-like services
+## Server-hosted comparison: temporary upload services
 
-Services like `transfer.sh` are upload-first: the sender uploads data to a server, then shares a URL.
+These tools are upload-first: the sender uploads data to a server, then shares a download URL.
+
+Examples: **transfer.sh**, **file.io**, **0x0.st**, **bashupload**, and **WeTransfer**.
 
 `ffl` can also behave like temporary server delivery through upload mode, but its default model is P2P-first with relay fallback.
 
-| Dimension | ffl | transfer.sh-like services |
-|---|---:|---:|
-| Default model | P2P-first HTTPS link | Upload-to-server first |
-| Browser / `curl` receiver | ✅⭐ | ✅⭐ |
-| Sender can go offline | ✅ with upload mode | ✅ after upload |
-| Direct P2P path | ✅⭐ | ❌ |
-| Relay fallback before upload | ✅ | ❌ |
-| Server sees file content | Zero-knowledge under E2EE | Depends on service / encryption |
-| Self-hostable infra | ✅ tunnels / relay options | ✅ for self-hosted instances |
-| One-to-many delivery | ✅⭐ | ✅ |
-| Embedded mode | ✅⭐ | ❌ / not the focus |
+| Dimension | ffl | transfer.sh | file.io | 0x0.st | bashupload | WeTransfer |
+|---|---:|---:|---:|---:|---:|---:|
+| Default model | P2P-first link | Upload-first | Upload-first | Upload-first | Upload-first | Upload-first |
+| Browser receiver | ✅⭐ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `curl` / CLI upload | ✅ | ✅⭐ | ✅ | ✅ | ✅ | ➖ |
+| `curl` / `wget` receiver | ✅⭐ | ✅ | ✅ | ✅ | ✅ | ➖ |
+| Sender can go offline | ✅ upload mode | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Direct P2P path before upload | ✅⭐ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| One-to-many download link | ✅⭐ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Self-hostable | ✅ relay / tunnel options | ✅⭐ | ❌ / service | ➖ | ➖ | ❌ |
+| Server stores file contents | Optional upload only | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Embedded transfer engine | ✅⭐ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
-> ☁️ **Practical takeaway:** transfer.sh-like tools are simple temporary hosting. `ffl` covers that use case with upload mode, but also supports live P2P delivery and embedded workflows.
+> ☁️ **Practical takeaway:** hosted services are simple temporary storage. `ffl` overlaps through upload mode, but it is not upload-first: it can start as live P2P delivery, fall back to relay, or become temporary hosted delivery when needed.
 
 ---
 
-## Browser-first comparison: PairDrop / Snapdrop-like tools
+## Browser-first comparison: web sharing tools
 
 Browser-first tools are great when both sides can open a web app and interact in real time.
 
-| Dimension | ffl | PairDrop / Snapdrop-like tools |
-|---|---:|---:|
-| Receiver uses browser | ✅⭐ | ✅⭐ |
-| Sender can be CLI-only | ✅⭐ | ❌ |
-| Standard HTTPS file link | ✅⭐ | ➖ |
-| `curl` / `wget` receiver | ✅⭐ | ❌ |
-| One-to-many reusable link | ✅⭐ | ➖ |
-| Direct P2P path | ✅ | ✅ |
-| Relay / internet rooms | ✅ | ➖ |
-| Automation / CI usage | ✅⭐ | ❌ |
-| Embedded transfer engine | ✅⭐ | ❌ |
+Examples: **PairDrop**, **Snapdrop**, **Web Wormhole**, **FilePizza**, and **wormhole.app**.
+
+| Dimension | ffl | PairDrop | Snapdrop | Web Wormhole | FilePizza | wormhole.app |
+|---|---:|---:|---:|---:|---:|---:|
+| Browser-first UX | ✅ | ✅⭐ | ✅⭐ | ✅⭐ | ✅⭐ | ✅⭐ |
+| CLI sender | ✅⭐ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Browser receiver | ✅⭐ | ✅⭐ | ✅⭐ | ✅⭐ | ✅⭐ | ✅⭐ |
+| `curl` / `wget` receiver | ✅⭐ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Standard HTTPS file link | ✅⭐ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| Natural one-to-many link | ✅⭐ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| Direct P2P path | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Automation / CI usage | ✅⭐ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Embedded transfer engine | ✅⭐ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
 > 🌐 **Practical takeaway:** Browser-first tools are convenient for interactive human sharing. `ffl` is more scriptable, link-oriented, and suitable for automation or app embedding.
 
@@ -250,6 +255,14 @@ Official project pages:
 - **iroh**: https://github.com/n0-computer/iroh
 - **portal**: https://github.com/SpatiumPortae/portal
 - **LocalSend**: https://github.com/localsend/localsend
+- **LANDrop**: https://github.com/LANDrop/LANDrop
+- **Warpinator**: https://github.com/linuxmint/warpinator
 - **transfer.sh**: https://github.com/dutchcoders/transfer.sh
+- **file.io**: https://www.file.io/
+- **0x0.st**: https://0x0.st/
+- **bashupload**: https://bashupload.com/
+- **WeTransfer**: https://wetransfer.com/
 - **PairDrop**: https://github.com/schlagmichdoch/PairDrop
+- **Snapdrop**: https://github.com/in-fun/snapdrop
+- **FilePizza**: https://github.com/kern/filepizza
 - **Syncthing**: https://syncthing.net/
