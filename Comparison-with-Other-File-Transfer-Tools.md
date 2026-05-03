@@ -1,202 +1,231 @@
-# Comparison with Other CLI File Transfer Tools
+# Comparison with Other File Transfer Tools
 
-Most tools like `croc` are great for **one-to-one CLI transfers**.  
-`ffl` is different: it creates a **standard HTTPS link** that can be opened by a browser, downloaded with `curl`, reused by multiple recipients, resumed, or embedded into apps.
+Most CLI tools like `croc` and `magic-wormhole` are built around a **paired one-to-one transfer session**.
+
+`ffl` uses a different model: it creates a **standard HTTPS delivery link** that can be opened by a browser, downloaded with `curl` / `wget`, reused by multiple recipients, resumed, or embedded into another app.
+
+This page starts with CLI-first tools, then compares `ffl` with app-first, server-hosted, browser-first, and sync-oriented tools.
 
 ---
 
 ## Table of Contents
 
-- [Quick capability matrix](#quick-capability-matrix)
+- [Main comparison: CLI file transfer tools](#main-comparison-cli-file-transfer-tools)
 - [The biggest difference: paired transfer vs HTTPS delivery link](#the-biggest-difference-paired-transfer-vs-https-delivery-link)
-- [Receiver experience](#receiver-experience)
-- [Connectivity and routing](#connectivity-and-routing)
-- [Security model](#security-model)
-- [Embedded use cases](#embedded-use-cases)
-- [Where each tool fits](#where-each-tool-fits)
-- [Summary](#summary)
+- [Hardcore comparison: connectivity, routing, and crypto model](#hardcore-comparison-connectivity-routing-and-crypto-model)
+  - [Connectivity and routing](#connectivity-and-routing)
+  - [Security model](#security-model)
+- [App-first comparison: LocalSend-like tools](#app-first-comparison-localsend-like-tools)
+- [Server-hosted comparison: transfer.sh-like services](#server-hosted-comparison-transfersh-like-services)
+- [Browser-first comparison: PairDrop / Snapdrop-like tools](#browser-first-comparison-pairdrop--snapdrop-like-tools)
+- [Sync and remote-copy tools](#sync-and-remote-copy-tools)
+- [Where `ffl` fits](#where-ffl-fits)
 - [References](#references)
 
 ---
 
-## Quick capability matrix
+## Main comparison: CLI file transfer tools
+
+This is the primary comparison: ad-hoc, CLI-first file transfer tools.
 
 **Legend:** ✅ = Yes · ❌ = No · ➖ = Depends / not clearly stated · ⭐ = standout
 
-| Dimension | ffl | sendme (iroh) | portal | magic-wormhole | wormhole-william | croc |
-|---|---:|---:|---:|---:|---:|---:|
-| 🌐 Browser download, no install | ✅⭐ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| `curl` / `wget` download | ✅⭐ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Clickable HTTPS URL handoff | ✅⭐ | ➖ | ❌ | ❌ | ❌ | ❌ |
-| 👥 Natural one-to-many sharing | ✅⭐ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Repeat downloads from same link | ✅⭐ | ➖ | ➖ | ➖ | ➖ | ➖ |
-| Resume interrupted downloads | ✅⭐ | ✅⭐ | ➖ | ➖ | ➖ | ✅⭐ |
-| Download limits / lifetime controls | ✅⭐ | ➖ | ➖ | ➖ | ➖ | ➖ |
-| Human-verbal code phrase | ❌ | ❌ | ✅⭐ | ✅⭐ | ✅⭐ | ✅⭐ |
-| P2P path when possible | ✅⭐ | ✅⭐ | ✅ | ✅ | ✅ | ❌ |
-| Relay fallback | ✅ | ✅ | ✅ | ✅ | ✅ | ✅⭐ |
-| Self-host / choose relay infra | ✅⭐ | ➖ | ✅ | ✅ | ✅ | ✅ |
-| Folder / directory transfer | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Multiple files / batch transfer | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| stdin / piping support | ✅⭐ | ➖ | ➖ | ➖ | ➖ | ✅⭐ |
-| Sender can go offline after sharing | ✅⭐ *(upload mode)* | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Recipient verification beyond shared code | ✅⭐ | ➖ | ➖ | ➖ | ➖ | ➖ |
-| Transfer receipt / confirmation | ✅⭐ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| APE / single portable binary strategy | ✅⭐ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| 🧩 Embedded mode for apps / agents | ✅⭐ | ➖ | ➖ | ➖ | ➖ | ➖ |
-| Platform file adapters, e.g. Android `content://` | ✅⭐ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Dimension | ffl | croc | magic-wormhole | sendme / iroh | portal |
+|---|---:|---:|---:|---:|---:|
+| 🌐 Receiver can use browser, no install | ✅⭐ | ❌ | ❌ | ❌ | ❌ |
+| Receiver can use `curl` / `wget` | ✅⭐ | ❌ | ❌ | ❌ | ❌ |
+| Clickable HTTPS URL handoff | ✅⭐ | ❌ | ❌ | ➖ | ❌ |
+| 👥 Natural one-to-many sharing | ✅⭐ | ❌ | ❌ | ❌ | ❌ |
+| Repeat downloads from same link | ✅⭐ | ➖ | ➖ | ➖ | ➖ |
+| Resume interrupted downloads | ✅⭐ | ✅⭐ | ➖ | ✅⭐ | ➖ |
+| Download limits / link lifetime controls | ✅⭐ | ➖ | ➖ | ➖ | ➖ |
+| Human-verbal code phrase | ❌ | ✅⭐ | ✅⭐ | ❌ | ✅⭐ |
+| P2P path when possible | ✅⭐ | ❌ | ✅ | ✅⭐ | ✅ |
+| Relay fallback | ✅ | ✅⭐ | ✅ | ✅ | ✅ |
+| Self-host / choose relay infra | ✅⭐ | ✅ | ✅ | ➖ | ✅ |
+| Folder / directory transfer | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Multiple files / batch transfer | ✅ | ✅ | ✅ | ✅ | ✅ |
+| stdin / piping support | ✅⭐ | ✅⭐ | ➖ | ➖ | ➖ |
+| Sender can go offline after sharing | ✅⭐ *(upload mode)* | ❌ | ❌ | ❌ | ❌ |
+| Recipient verification beyond shared link/code | ✅⭐ | ➖ | ➖ | ➖ | ➖ |
+| Receipt / confirmation workflow | ✅⭐ | ❌ | ❌ | ❌ | ❌ |
+| APE / portable single-binary strategy | ✅⭐ | ❌ | ❌ | ❌ | ❌ |
+| 🧩 Embeddable into apps / agents | ✅⭐ | ➖ | ➖ | ➖ | ➖ |
+| Platform file adapters, e.g. Android `content://` | ✅⭐ | ❌ | ❌ | ❌ | ❌ |
+
+> 💡 **Short version:** `croc`-style tools are excellent for pairing two terminals. `ffl` is built around a reusable HTTPS link.
 
 ---
 
 ## The biggest difference: paired transfer vs HTTPS delivery link
 
-Most CLI transfer tools are built around a paired session:
+Most CLI transfer tools are designed like this:
 
 ```text
 sender runs tool  <->  receiver runs tool
 one code, one session, usually one recipient
 ```
 
-`ffl` is built around a reusable HTTPS delivery surface:
+`ffl` is designed like this:
 
 ```text
-sender creates link
-    -> recipient A downloads in browser
-    -> recipient B downloads with curl
-    -> recipient C downloads later
+sender creates an HTTPS link
+    -> recipient A opens it in a browser
+    -> recipient B downloads it with curl
+    -> recipient C downloads it later
 ```
 
 That changes the mental model.
 
-With `croc`, `magic-wormhole`, `portal`, or similar tools, the receiver usually needs the same tool installed and must join the transfer session. With `ffl`, the receiver can simply open a link.
+With `croc`, `magic-wormhole`, `portal`, or similar tools, the receiver usually joins a paired transfer session using the same tool or compatible protocol.
 
-> ⭐ **Key difference:** `ffl` is not only a “send this file to one other terminal” tool. It is closer to a temporary, resumable HTTPS delivery link with P2P acceleration when possible.
+With `ffl`, the output is a standard HTTPS link. That makes common sharing patterns feel natural:
 
-Common examples:
-
-- send a build artifact to several testers,
-- share a photo album with multiple family members,
+- send one artifact to multiple testers,
 - paste a temporary download link into chat or email,
-- expose CI/CD or AI-agent output as a link,
-- let a recipient retry without restarting the sender workflow.
+- let recipients retry without restarting the workflow,
+- use browser / `curl` / automation as the receiving side,
+- optionally upload so the sender can go offline.
 
-`ffl` can still behave like a one-shot transfer tool, but its default output is a link. That makes one-to-many delivery natural instead of an afterthought.
-
----
-
-## Receiver experience
-
-### Most tools
-
-```text
-Install the same tool.
-Receive a code or ticket.
-Run the receive command.
-Stay in the paired session.
-```
-
-This is excellent for developers and power users.
-
-### `ffl`
-
-```text
-Open the HTTPS link.
-Or use curl / wget.
-Or use ffl for P2P download.
-```
-
-This is useful when recipients are customers, contractors, friends, family, mobile users, or people on locked-down corporate machines.
-
-> 💡 **Practical takeaway:** If both sides are comfortable installing a CLI, many tools work well. If the receiver should only click a link, `ffl` is in a much smaller category.
+> ⭐ **Key distinction:** `ffl` is not only a “send this file to one other terminal” tool. It is closer to a temporary, resumable HTTPS delivery surface with P2P acceleration when possible.
 
 ---
 
-## Connectivity and routing
+## Hardcore comparison: connectivity, routing, and crypto model
 
-| Topic | ffl | sendme (iroh) | portal | magic-wormhole | wormhole-william | croc |
-|---|---|---|---|---|---|---|
-| Direct transport | WebRTC data channels | QUIC / iroh | Direct when reachable | Direct when possible | Same | Not direct-first |
-| NAT traversal | WebRTC NAT traversal | QUIC hole punching | Direct or relay | Direct hints or relay | Same | Mostly relay-based |
-| Relay role | HTTPS relay fallback | Relay fallback | Relay fallback | Transit relay | Same | Relay carries core traffic |
-| Handoff | HTTPS URL | Ticket / dial info | Code phrase | Wormhole code | Wormhole code | Code phrase |
-| Receiver protocol | Browser, `curl`, `wget`, or `ffl` | sendme / iroh client | portal client | wormhole client | wormhole-william client | croc client |
+This section is intentionally more technical. It focuses on what is on the wire, what is centralized, and which component provides which security property.
 
-`ffl` prefers WebRTC P2P when possible. If direct P2P fails, it falls back to HTTPS relay, so the same link remains usable.
+### Connectivity and routing
 
-> ⚡ **Important:** Standard browser, `curl`, and `wget` access use HTTPS. For P2P speed on the receiver side, use `ffl` to download the link.
+| Topic | ffl | croc | magic-wormhole | sendme / iroh | portal |
+|---|---|---|---|---|---|
+| Direct transport | WebRTC data channels | Not direct-first | Direct connection when possible | QUIC / iroh | Direct when reachable |
+| NAT traversal | WebRTC NAT traversal | Mostly avoids NAT complexity through relay | Direct hints + relay fallback | QUIC hole punching + relay | Direct or relay |
+| Relay role | HTTPS relay fallback | Relay carries the core traffic path | Transit relay for bulk data | Relay fallback | Relay fallback |
+| Handoff model | HTTPS URL | Code phrase | Wormhole code | Ticket / dial info | Code phrase |
+| Receiver protocol | Browser, `curl`, `wget`, or `ffl` | croc client | wormhole client | sendme / iroh client | portal client |
+| One-to-many behavior | Natural link reuse | Not the primary model | Not the primary model | Not the primary model | Not the primary model |
+| Offline sender option | Optional upload mode | No | No | No | No |
 
----
+`ffl` prefers WebRTC P2P when possible. If direct P2P fails, the same HTTPS link can still work through relay fallback.
 
-## Security model
+> ⚡ **Note:** Browser, `curl`, and `wget` downloads use the HTTPS path. For receiver-side P2P acceleration, use `ffl` to download the link.
 
-| Topic | ffl | sendme (iroh) | portal | magic-wormhole | wormhole-william | croc |
-|---|---|---|---|---|---|---|
-| Key establishment | WebRTC DTLS; optional file-level E2EE | TLS + iroh protocol | PAKE-style model | PAKE / wormhole code | PAKE / wormhole code | PAKE / code phrase |
-| E2EE scope | Optional AES-256-GCM file-level E2EE | Encrypted transport / verified blobs | End-to-end encryption | End-to-end encryption | Same | End-to-end encryption |
-| Integrity | AEAD tags / checksum verification | BLAKE3-verified blobs | Protocol-dependent | Protocol-dependent | Same | Encrypted-channel integrity |
-| Metadata exposure | P2P may reveal peer IP; relay/storage stay zero-knowledge under E2EE | P2P may reveal peer IP | P2P may reveal peer IP | Mailbox/transit metadata exists | Same | Relay sees connection metadata |
+### Security model
 
-> 🔒 **Security note:** All tools make trade-offs between usability, metadata exposure, relay trust, and active-attacker resistance. For sensitive transfers, use authentication, recipient verification, and E2EE where available.
+| Topic | ffl | croc | magic-wormhole | sendme / iroh | portal |
+|---|---|---|---|---|---|
+| Main trust / handoff primitive | HTTPS link + optional auth / recipient verification | Shared code phrase | Wormhole code / PAKE | Ticket / protocol identity | Code / pairing model |
+| Key establishment | WebRTC DTLS; optional file-level E2EE | PAKE / code phrase | PAKE / wormhole code | TLS + iroh protocol | PAKE-style / protocol dependent |
+| E2EE scope | Optional AES-256-GCM file-level E2EE | End-to-end encrypted transfer | End-to-end encrypted transfer | Encrypted transport / verified blobs | End-to-end encryption model |
+| Integrity | AEAD tags / checksum verification | Encrypted-channel integrity | Protocol-dependent encrypted transit | BLAKE3-verified blobs | Protocol-dependent |
+| Relay / server visibility | Relay or upload storage stays zero-knowledge under E2EE | Relay sees metadata; contents encrypted | Mailbox / transit metadata exists | Relay metadata exists | Relay metadata exists |
+| Metadata exposure | P2P may reveal peer IP; relay mode hides direct peer path | Relay sees both sides | Direct mode may reveal peer IP | Direct mode may reveal peer IP | Direct mode may reveal peer IP |
 
----
-
-## Embedded use cases
-
-Most tools are mainly user-facing CLIs.
-
-`ffl` can also be used as a portable transfer engine inside another product.
-
-```text
-VFS  = host app provides files to ffl
-Hook = ffl reports events and asks host for optional capabilities
-APE  = one portable engine artifact for many host environments
-```
-
-Examples:
-
-- 📱 Android app exposes `content://` files through VFS.
-- 🖼️ Host app generates thumbnails through Hook endpoint routing.
-- 🤖 MCP server drives `ffl` from an AI-agent workflow.
-- 🧪 Automation parses `--json` or listens to `--hook` events.
-
-> 🧩 **Why this matters:** This moves `ffl` beyond “a CLI tool you run manually” into “a transfer engine apps can embed.”
+> 🔒 **Security note:** These tools optimize for different threat models. For sensitive transfers, use E2EE, recipient verification, short lifetimes, and download limits where available.
 
 ---
 
-## Where each tool fits
+## App-first comparison: LocalSend-like tools
 
-### `ffl`
+LocalSend is an excellent app-first tool for nearby devices on the same local network.
 
-Best when you want:
+This is a different category from CLI-first transfer tools, but users may still compare them because both solve “send files between devices.”
 
-- 🌐 browser / `curl` / `wget` receiving,
-- 👥 one link for multiple recipients,
-- 🔁 repeat or resumable downloads,
+| Dimension | ffl | LocalSend-like tools |
+|---|---:|---:|
+| Primary model | HTTPS link delivery | Nearby-device app sharing |
+| Best environment | Internet or mixed networks | Same LAN / local Wi-Fi |
+| Receiver install required | No, browser / `curl` works | Usually app installed on both sides |
+| One-to-many link sharing | ✅⭐ | ➖ |
+| P2P / direct path | ✅ WebRTC when possible | ✅ Local network |
+| Relay / internet fallback | ✅ | Usually not the main model |
+| Works well for non-technical recipients | ✅ link click | ✅ app UI |
+| CLI / automation | ✅⭐ | ❌ / limited |
+| Embeddable engine | ✅⭐ | ❌ / not the main goal |
+
+> 📱 **Practical takeaway:** LocalSend is great for nearby devices. `ffl` is better when you want an internet-ready HTTPS link that works with browsers, `curl`, automation, or embedded hosts.
+
+---
+
+## Server-hosted comparison: transfer.sh-like services
+
+Services like `transfer.sh` are upload-first: the sender uploads data to a server, then shares a URL.
+
+`ffl` can also behave like temporary server delivery through upload mode, but its default model is P2P-first with relay fallback.
+
+| Dimension | ffl | transfer.sh-like services |
+|---|---:|---:|
+| Default model | P2P-first HTTPS link | Upload-to-server first |
+| Browser / `curl` receiver | ✅⭐ | ✅⭐ |
+| Sender can go offline | ✅ with upload mode | ✅ after upload |
+| Direct P2P path | ✅⭐ | ❌ |
+| Relay fallback before upload | ✅ | ❌ |
+| Server sees file content | Zero-knowledge under E2EE | Depends on service / encryption |
+| Self-hostable infra | ✅ tunnels / relay options | ✅ for self-hosted instances |
+| One-to-many delivery | ✅⭐ | ✅ |
+| Embedded mode | ✅⭐ | ❌ / not the focus |
+
+> ☁️ **Practical takeaway:** transfer.sh-like tools are simple temporary hosting. `ffl` covers that use case with upload mode, but also supports live P2P delivery and embedded workflows.
+
+---
+
+## Browser-first comparison: PairDrop / Snapdrop-like tools
+
+Browser-first tools are great when both sides can open a web app and interact in real time.
+
+| Dimension | ffl | PairDrop / Snapdrop-like tools |
+|---|---:|---:|
+| Receiver uses browser | ✅⭐ | ✅⭐ |
+| Sender can be CLI-only | ✅⭐ | ❌ |
+| Standard HTTPS file link | ✅⭐ | ➖ |
+| `curl` / `wget` receiver | ✅⭐ | ❌ |
+| One-to-many reusable link | ✅⭐ | ➖ |
+| Direct P2P path | ✅ | ✅ |
+| Relay / internet rooms | ✅ | ➖ |
+| Automation / CI usage | ✅⭐ | ❌ |
+| Embedded transfer engine | ✅⭐ | ❌ |
+
+> 🌐 **Practical takeaway:** Browser-first tools are convenient for interactive human sharing. `ffl` is more scriptable, link-oriented, and suitable for automation or app embedding.
+
+---
+
+## Sync and remote-copy tools
+
+Tools such as Syncthing, rsync, and rclone solve a different problem.
+
+| Tool family | Main purpose | Why it is different from `ffl` |
+|---|---|---|
+| Syncthing | Continuous device-to-device synchronization | Long-running sync, not temporary link delivery |
+| rsync | Efficient remote copy / mirroring | Requires SSH or remote endpoint setup |
+| rclone | Cloud / remote storage copy and sync | Backend-oriented, not ad-hoc recipient delivery |
+
+> 🧭 **Scope note:** These are excellent tools, but they are not direct substitutes for temporary browser-ready file delivery links.
+
+---
+
+## Where `ffl` fits
+
+Use `ffl` when you want:
+
+- 🌐 a browser-ready HTTPS link,
+- 👥 one link that can serve multiple recipients,
+- 🔁 repeatable / resumable downloads,
 - ⚡ P2P acceleration with relay fallback,
 - ☁️ optional upload when both sides cannot stay online,
-- 🧩 an embeddable transfer engine for apps, agents, or automation.
+- 🔒 optional file-level E2EE and recipient controls,
+- 🧩 an embeddable transfer engine for apps, agents, GUIs, or automation.
 
-### `croc`
+Use other tools when they better match the job:
 
-Best when you want a very simple CLI-to-CLI transfer, code-phrase UX, relay-first reliability, E2EE, and resume support.
+- `croc`: simple CLI-to-CLI transfer with code phrase UX.
+- `magic-wormhole`: mature wormhole-code workflow and PAKE-based handoff.
+- `sendme` / iroh: modern QUIC / BLAKE3-verified transfer when both sides can use compatible tooling.
+- LocalSend: nearby-device sharing on the same local network.
+- transfer.sh-like tools: simple upload-first temporary hosting.
+- Syncthing / rsync / rclone: continuous sync or remote-copy workflows.
 
-### `magic-wormhole` / `wormhole-william`
-
-Best when you want a mature wormhole-code workflow, PAKE-based secret exchange, and compatibility with the Magic Wormhole ecosystem.
-
-### `sendme` / iroh
-
-Best when you want modern QUIC-based transfer, BLAKE3-verified blobs, resumability, and both sides can use compatible iroh tooling.
-
-### `portal`
-
-Best when you want a simple terminal-to-terminal transfer flow with a code-style handoff.
-
----
-
-## Summary
-
-The shortest comparison is:
+**Summary:**
 
 ```text
 croc / wormhole style:
@@ -206,9 +235,7 @@ ffl style:
   create an HTTPS link and deliver to one or many receivers
 ```
 
-That is the main distinction.
-
-`ffl` overlaps with CLI transfer tools, but its center of gravity is different: it is a **browser-compatible, P2P-first, one-to-many file delivery engine** that can also be embedded into native apps, MCP servers, GUIs, and automation workflows.
+`ffl` overlaps with CLI transfer tools, but its center of gravity is different: it is a **browser-compatible, P2P-first, one-to-many file-delivery engine** that can also be embedded into native apps, MCP servers, GUIs, and automation workflows.
 
 ---
 
@@ -217,9 +244,12 @@ That is the main distinction.
 Official project pages:
 
 - **ffl**: https://github.com/nuwainfo/ffl
-- **sendme (iroh)**: https://github.com/n0-computer/sendme
+- **croc**: https://github.com/schollz/croc
+- **magic-wormhole**: https://magic-wormhole.readthedocs.io/
+- **sendme**: https://github.com/n0-computer/sendme
 - **iroh**: https://github.com/n0-computer/iroh
 - **portal**: https://github.com/SpatiumPortae/portal
-- **magic-wormhole**: https://magic-wormhole.readthedocs.io/
-- **wormhole-william**: https://github.com/psanford/wormhole-william
-- **croc**: https://github.com/schollz/croc
+- **LocalSend**: https://github.com/localsend/localsend
+- **transfer.sh**: https://github.com/dutchcoders/transfer.sh
+- **PairDrop**: https://github.com/schlagmichdoch/PairDrop
+- **Syncthing**: https://syncthing.net/
