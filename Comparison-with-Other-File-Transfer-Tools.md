@@ -49,11 +49,13 @@ This is the primary comparison: ad-hoc, CLI-first file transfer tools.
 | Sender can go offline after sharing | ✅⭐ *(upload mode)* | ❌ | ❌ | ❌ | ❌ |
 | Recipient verification beyond shared link/code | ✅⭐ | ➖ | ➖ | ➖ | ➖ |
 | Receipt / confirmation workflow | ✅⭐ | ❌ | ❌ | ❌ | ❌ |
-| APE / portable single-binary strategy | ✅⭐ | ❌ | ❌ | ❌ | ❌ |
+| Single binary distribution | ✅⭐ *(APE; cross-OS single file)* | ✅ *(Go; per-platform binary)* | ❌ *(Python package)* | ✅ *(Rust; per-platform binary)* | ✅ *(Go; per-platform binary)* |
 | 🧩 Embeddable into apps / agents | ✅⭐ | ➖ | ➖ | ➖ | ➖ |
 | Platform file adapters, e.g. Android `content://` | ✅⭐ | ❌ | ❌ | ❌ | ❌ |
 
 > 💡 **Short version:** `croc`-style tools are excellent for pairing two terminals. `ffl` is built around a reusable HTTPS link.
+
+> 🧳 **Single binary note:** this row compares whether the tool can be distributed as a single executable. `ffl` is unusual because its APE build is a cross-OS single file; Go/Rust tools usually provide one static-ish binary per target platform; `magic-wormhole` is primarily distributed as a Python package / OS package.
 
 ---
 
