@@ -50,7 +50,7 @@ This is the primary comparison: ad-hoc, CLI-first file transfer tools.
 | Recipient verification beyond shared link/code | ✅⭐ | ➖ | ➖ | ➖ | ➖ |
 | Receipt / confirmation workflow | ✅⭐ | ❌ | ❌ | ❌ | ❌ |
 | Single binary distribution | ✅⭐ *(APE; cross-OS single file)* | ✅ *(Go; per-platform binary)* | ❌ *(Python package)* | ✅ *(Rust; per-platform binary)* | ✅ *(Go; per-platform binary)* |
-| 🧩 Embeddable into apps / agents | ✅⭐ | ➖ | ➖ | ➖ | ➖ |
+| Embeddable integration model | ✅⭐ *(binary engine: VFS + Hook)* | ❌ | ✅ *(library / protocol API)* | ➖ *(library-oriented ecosystem)* | ➖ |
 | Platform file adapters, e.g. Android `content://` | ✅⭐ | ❌ | ❌ | ❌ | ❌ |
 
 > 💡 **Short version:** `croc`-style tools are excellent for pairing two terminals. `ffl` is built around a reusable HTTPS link.
