@@ -39,7 +39,7 @@ This is the primary comparison: ad-hoc, CLI-first file transfer tools.
 | Repeat downloads from same link | ✅⭐ | ➖ | ➖ | ➖ | ➖ |
 | Resume interrupted downloads | ✅⭐ | ✅⭐ | ➖ | ✅⭐ | ➖ |
 | Download limits / link lifetime controls | ✅⭐ | ➖ | ➖ | ➖ | ➖ |
-| Human-verbal code phrase | ❌ | ✅⭐ | ✅⭐ | ❌ | ✅⭐ |
+| Human-verbal code / pickup flow | ➖ *(pickup code for recipient verification, not rendezvous)* | ✅⭐ | ✅⭐ | ❌ | ✅⭐ |
 | P2P path when possible | ✅⭐ | ❌ | ✅ | ✅⭐ | ✅ |
 | Relay fallback | ✅ | ✅⭐ | ✅ | ✅ | ✅ |
 | Self-host / choose relay infra | ✅⭐ | ✅ | ✅ | ➖ | ✅ |
@@ -55,6 +55,7 @@ This is the primary comparison: ad-hoc, CLI-first file transfer tools.
 
 > 💡 **Short version:** `croc`-style tools are excellent for pairing two terminals. `ffl` is built around a reusable HTTPS link.
 
+> 🔑 **Code note:** In `croc`, `portal`, and `magic-wormhole`, the code phrase is used to find and establish the transfer session. In `ffl`, the primary handoff is the HTTPS link; the pickup code is used as an optional recipient-verification step after the recipient opens the link.
 > 🧳 **Single binary note:** this row compares whether the tool can be distributed as a single executable. `ffl` is unusual because its APE build is a cross-OS single file; Go/Rust tools usually provide one static-ish binary per target platform; `magic-wormhole` is primarily distributed as a Python package / OS package.
 
 ---
