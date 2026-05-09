@@ -55,7 +55,8 @@ startDownload()
     │       └─ Firefox > 512 MB / unknown  → mode: 'pass'
     │
     ├─ addSwConfigToUrl()
-    │       adds: dl, size, reportBytes, reportMs, debug,
+    │       adds the base PSW-facing parameters:
+    │             dl, size, reportBytes, reportMs, debug,
     │             ff_pass (if pass mode), e2ee, resume_* params
     │
     ├─ showStartingUI()
@@ -80,15 +81,17 @@ startDownload()
 
 ## 4. Branch Matrix
 
-Every download ends up in one of these six branches inside `startNativeDownload()`:
+Every HTTP download enters one of these execution branches inside `startNativeDownload()`.
+This matrix is complete for the **initial branch selection**. Some writer-based branches can
+perform additional internal retry / resume work after they start.
 
 | # | SW? | Writer? | Resume? | forceWriter? | Branch | Progress source | `dl_path` |
 |---|-----|---------|---------|--------------|--------|-----------------|-----------|
 | **A1** | ✓ | ✓ | ✗ | ✓ | `fetchToWriter()` — SW TransformStream stays in path | PSW `BroadcastChannel` | `sw_writer` |
 | **A2** | ✓ | ✓ | ✓ | — | `fetchToWriter()` via `ff_pass=1` — SW adds Range + auth, but no TransformStream wrap | Manual `progressCallback` in `fetchToWriter` | `sw_writer_resume` |
 | **A3** | ✓ | ✗ | — | — | Native `<a>` tag | PSW `BroadcastChannel` | `sw_native_link` |
-| **B1** | ✗ | ✓ | ✓ | — | `fetchToWriter()` direct — manual event simulation with resume config | Manual `progressCallback` | `direct_writer_resume` |
-| **B1** | ✗ | ✓ | ✗ | — | `fetchToWriter()` direct — manual event simulation without resume | Manual `progressCallback` | `direct_writer` |
+| **B1a** | ✗ | ✓ | ✓ | — | `fetchToWriter()` direct — manual event simulation with resume config | Manual `progressCallback` | `direct_writer_resume` |
+| **B1b** | ✗ | ✓ | ✗ | — | `fetchToWriter()` direct — manual event simulation without resume | Manual `progressCallback` | `direct_writer` |
 | **B2** | ✗ | ✗ | — | — | Native `<a>` tag | None (adaptive unlock only) | `direct_native_link` |
 | **F** | — | — | — | ✓ (forceNativeLink) | Native `<a>` tag | None | `direct_native_link` |
 
@@ -96,11 +99,22 @@ Every download ends up in one of these six branches inside `startNativeDownload(
 > simultaneous disk-save and ZIP extraction) + `forceWriter: true` (to keep the TransformStream
 > path even though there is no resume).
 
-### 4.1 `dl_path` telemetry mapping
+> **Branch B1 has two runtime variants.**
+> Current implementation distinguishes one no-SW writer path with a resume config
+> (`direct_writer_resume`) and one without resume (`direct_writer`).
 
-`dl_path` is a stable, product-facing classification added to the final `/download` URL so
-server-side analytics can tell which HTTP path the browser actually took without depending on
-internal log strings.
+Important nuance:
+
+- The matrix above describes the initial branch chosen by `startNativeDownload()`.
+- It does **not** fully describe what can happen later inside `fetchToWriter()`.
+- In current builds, writer-based paths can automatically convert a mid-stream failure into a
+  follow-up resume request while staying in the same high-level branch family.
+
+### 4.1 `dl_path` mapping
+
+`dl_path` is a stable, product-facing label added to the final `/download` URL so different
+request builders can converge on the same concrete HTTP path names without exposing internal
+branch log strings.
 
 | `dl_path` | Actual behavior | Typical trigger |
 |-----------|-----------------|-----------------|
@@ -113,12 +127,15 @@ internal log strings.
 
 Important nuance:
 
-- `dl_path` records the **actual HTTP download path**, not the higher-level product mode (`P2P`,
+- `dl_path` labels the **actual HTTP download path**, not the higher-level product mode (`P2P`,
   `P2P+E2EE`, relay, fallback, etc.).
 - A WebRTC-first transfer that later falls back to HTTP may still produce `sw_native_link` or
   `sw_writer_resume` once the `/download` request is issued.
 - `sw_writer_resume` may appear both for explicit resume and for automatic writer retry after a
   premature EOF, because both paths converge on the same HTTP behavior.
+- Current automatic writer retry always rebuilds the follow-up request with
+  `buildAutomaticWriterResumeUrl()`, so the resulting request is labeled `sw_writer_resume`
+  even if the original writer flow started in a no-SW branch family.
 
 ---
 
@@ -216,8 +233,11 @@ thread's `fetchToWriter()` reads the stream and handles skip + progress manually
 
 ### 6.2 Resume URL Parameters
 
-`addSwConfigToUrl()` serialises the resume config into URL parameters so PSW can reconstruct
-it when it intercepts the fetch (SW cannot read the JS call stack):
+`addSwConfigToUrl()` serialises the explicit resume config into URL parameters so PSW can
+reconstruct it when it intercepts the fetch (SW cannot read the JS call stack).
+
+Automatic writer retry reuses the same `resume_*` parameter family, but it builds the follow-up
+URL through `buildAutomaticWriterResumeUrl()` and additionally sets `ff_auto_resume=1`.
 
 | URL param | Source field | Meaning |
 |-----------|-------------|---------|
@@ -244,6 +264,53 @@ if rangeStart >= expectedSize → abort (file already complete)
 If the server returns `416 Range Not Satisfiable` (file is smaller than `rangeStart`, e.g.
 the server file was replaced), both PSW and `fetchToWriter` fall back to a full-file fetch
 without a `Range` header.
+
+### 6.5 Automatic writer resume loop
+
+Current `DownloadManager.js` adds a second resume layer on top of the explicit resume design
+above.
+
+When `fetchToWriter()` is already consuming a stream into an existing writer and a mid-stream
+failure occurs, it may automatically retry from the number of bytes already written instead of
+surfacing the error immediately.
+
+This applies to the writer-based HTTP paths:
+
+- **A2 / `sw_writer_resume`**
+- **B1b / `direct_writer`**
+- **B1a / `direct_writer_resume`**
+
+The retry loop works like this:
+
+1. Start reading from `response.body.getReader()`
+2. Track `baseBytes + totalWritten`
+3. If `reader.read()` throws, or EOF arrives before `expectedTotal`, create a transfer error
+4. If bytes have already been written, and retry budget remains, build a new resume config from
+   the bytes already written
+5. Rebuild the URL with `ff_auto_resume=1`
+6. Re-enter the outer `while (true)` loop and continue writing into the same writer
+
+Configuration:
+
+- `DEFAULT_MAX_AUTOMATIC_WRITER_RESUME_ATTEMPTS = 8`
+- Runtime override: `options.maxAutomaticWriterResumeAttempts`
+
+Resulting request-shape impact:
+
+- Automatic writer retry stays in the same high-level writer path
+- The rebuilt URL carries `ff_auto_resume=1`
+- The rebuilt request is labeled `sw_writer_resume`
+- This is true even when the original no-SW writer path started as `direct_writer` or
+  `direct_writer_resume`, because the retry helper unconditionally switches to the shared
+  passthrough-resume request shape
+
+Why this matters:
+
+- The branch matrix alone can make writer flows look single-shot
+- In reality, current writer flows can survive several premature EOF / stream-read failures
+  before finally surfacing an error
+- This is one reason a later build can succeed in weak networks where an older build failed even
+  though the top-level branch name still looks the same
 
 ---
 
@@ -588,9 +655,11 @@ $(ready)
                               ▼
         ◄── SW ready ─────────────────────────────────
         │
-        └─ addSwConfigToUrl()   adds dl=UUID, size, reportBytes, reportMs
+        └─ addSwConfigToUrl()   adds base PSW-facing params such as
+                                dl=UUID, size, reportBytes, reportMs
         │
         └─ startNativeDownload()
+                ├─ appends `dl_path`
                 └─ triggerNativeDownloadLink(url)
                         │
                         ▼
@@ -661,10 +730,12 @@ setResumeConfig({ baseBytes: 20MB, rangeStart: 20MB, skipBytes: 0, expectedSize:
 startDownload({ writer: streamSaverWriter, resume: { … } })
     │
     └─ addSwConfigToUrl()
-            adds: ff_pass=1, resume_start=20MB, resume_base=20MB,
+            adds the base resume parameters:
+                  ff_pass=1, resume_start=20MB, resume_base=20MB,
                   resume_expected=100MB, dl=UUID
     │
     └─ startNativeDownload()
+            ├─ appends: dl_path=sw_writer_resume
             └─ BRANCH A2: fetchToWriter(url+ff_pass=1, writer, false, resumeConfig, progressCallback)
                     │
                     fetch(url)  ─────────────────────────────► intercepts (ff_pass=1 + resume)
@@ -687,7 +758,12 @@ startDownload({ writer: streamSaverWriter, resume: { … } })
                     handleDownloadComplete(100MB)
 ```
 
-### 13.4 No-SW Fallback (Branch B1)
+If this no-SW writer flow later needs automatic retry, the follow-up request still reuses the
+shared passthrough-resume URL builder. In current builds that means the first request may start
+as `direct_writer` / `direct_writer_resume`, but a later automatic retry request is rebuilt as
+`sw_writer_resume` with `ff_auto_resume=1`.
+
+### 13.4 No-SW Fallback (Branch B1 family)
 
 ```
 Page                   DownloadManager                        Server
@@ -695,7 +771,7 @@ Page                   DownloadManager                        Server
 ensureProgressSWControlled() → false (registration failed or non-HTTPS)
     │
     └─ startNativeDownload()
-            └─ BRANCH B1: no SW + writer
+            └─ BRANCH B1a/B1b: no SW + writer
                     │
                     handleDownloadStarted(id, expectedSize, baseBytes)  ← simulated
                     │
@@ -731,6 +807,7 @@ ensureProgressSWControlled() → false (registration failed or non-HTTPS)
 | `adaptiveDelayConfig` | see below | Controls retry unlock timing per file size tier |
 | `e2eeEnabled` | false | Activates E2EE decryption path |
 | `authHeaders` | null | Headers forwarded to PSW and used in direct fetches |
+| `maxAutomaticWriterResumeAttempts` | `8` | Max automatic writer retries inside writer-based flows before surfacing failure |
 
 ### Adaptive unlock delays
 
@@ -740,7 +817,14 @@ ensureProgressSWControlled() → false (registration failed or non-HTTPS)
 | 100 MB – 1 GB | 10 seconds |
 | > 1 GB | 15 seconds |
 
-### PSW URL parameters (added by `addSwConfigToUrl`)
+### Download URL parameters used by PSW and writer-resume flows
+
+Not every parameter below comes from the same helper:
+
+- `addSwConfigToUrl()` contributes the base PSW-facing fields and explicit `resume_*` values
+- `startNativeDownload()` finalises the concrete request path and appends `dl_path`
+- `buildAutomaticWriterResumeUrl()` adds `ff_auto_resume=1` and rebuilds the request as
+  `sw_writer_resume`
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
@@ -750,7 +834,9 @@ ensureProgressSWControlled() → false (registration failed or non-HTTPS)
 | `reportMs` | number | Min ms between progress broadcasts |
 | `debug` | `1` | Enable verbose PSW logging (also forwarded to Firefox via `debug` broadcast) |
 | `ff_pass` | `1` | Skip TransformStream; PSW adds auth/range but returns raw response |
+| `ff_auto_resume` | `1` | This request was generated by automatic writer retry rather than the initial HTTP request |
 | `e2ee` | `1` | Activate E2EE decryption inside PSW TransformStream |
+| `dl_path` | string | Stable request-path label describing the actual HTTP path (for example `sw_writer_resume`) |
 | `resume_start` | number | Range byte offset for upstream request |
 | `resume_base` | number | Bytes already downloaded; progress display baseline |
 | `resume_skip` | number | Bytes to discard from the start of the response stream |
