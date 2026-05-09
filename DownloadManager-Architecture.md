@@ -12,7 +12,7 @@ every combination exists.
 | Component | File | Context | Role |
 |-----------|------|---------|------|
 | **DownloadManager** | `static/js/DownloadManager.js` | Main thread | Orchestrates everything: plans the download, registers the SW, selects the branch, manages UI state, handles resume |
-| **ProgressServiceWorker (PSW)** | `static/js/ProgressServiceWorker.js` | Service Worker | Intercepts `/{uid}/download` fetches; wraps the response body in a `TransformStream` that counts bytes, runs E2EE decryption, and broadcasts progress events |
+| **ProgressServiceWorker (PSW)** | `static/js/ProgressServiceWorker.js` | Service Worker | Intercepts `/{uid}/download` fetches; either wraps the response body in a `TransformStream` for progress / decrypt / checksum work, or returns a passthrough response for pass/resume flows |
 | **StreamSaver** | `static/js/StreamSaver.js` | Main thread + SW | Pipes a `WritableStream` directly to disk via its own MITM iframe + SW (`sw.js`) — no memory buffering for large files |
 | **BlobWriter** | `DownloadManager.js` (inline) | Main thread | Accumulates chunks in memory; on `close()` creates a `Blob` and triggers `<a>.click()` — simple, no SW required |
 | **WriterFactory** | `DownloadManager.js` (inline) | Main thread | Chooses BlobWriter (≤10 MB) or StreamSaver (>10 MB / unknown size) |
@@ -22,6 +22,13 @@ every combination exists.
 | **AuthGateRegistry** | `DownloadManager.js` (inline) | Main thread | Runs auth gates (pickup code, pubkey, email OTP) in sequence before unlocking the download |
 | **E2EE / HTTPDecryptor** | `static/js/E2EE.js` | Both | AES-GCM stream decryption; usable in both SW context (`importScripts`) and main thread |
 | **FFLChecksum** | `static/js/Checksum.js` | Both | BLAKE2b rolling hash; verifies file integrity by fetching the expected hash from `/{uid}/checksum` |
+
+Notes:
+
+- In current builds, `WriterFactory` uses BlobWriter only when the size is known and is
+  `<= 10 MB`; large or unknown-size files use StreamSaver when that path is available.
+- BlobWriter itself does not require StreamSaver, but it may still run inside a larger download
+  flow where PSW is present for progress or auth handling.
 
 ---
 
@@ -37,7 +44,7 @@ state. The table below shows which constraint forces each path:
 | **Resume** | Server must receive a `Range` header; SW must not re-wrap the resumed stream with a new `TransformStream` that resets progress accounting | SW passthrough path (`ff_pass=1`) with explicit `resume_*` URL params |
 | **ZIP preview** | Preview requires the byte stream to reach both the ZIP parser and the disk writer simultaneously | `TeeWriter` wrapping; `fetchToWriter()` called with `forceWriter: true` |
 | **Small file (<10 MB)** | StreamSaver adds a full MITM iframe + SW; unnecessary overhead | `BlobWriter` — pure in-memory, no secondary SW |
-| **No Service Worker support** | PSW not available (non-HTTPS, old browser) | Direct `fetchToWriter()` with manual progress callbacks, or plain `<a>` tag |
+| **No Service Worker support** | PSW unavailable or not controlling the page (for example non-HTTPS, registration failure, or missing SW support) | Direct `fetchToWriter()` with manual progress callbacks, or plain `<a>` tag |
 | **Auth headers** | Cookies work for native `<a>` downloads but not for custom headers (`X-FFL-Pickup`, `X-FFL-Proof`, etc.) | Auth headers forwarded to PSW via `postMessage`; PSW injects them into the upstream fetch |
 
 ---
@@ -76,6 +83,11 @@ startDownload()
                 ├─ writer ───────────────────────────────► fetchToWriter (manual progress callbacks)
                 └─ no writer ────────────────────────────► <a> tag (no progress tracking)
 ```
+
+In current builds, `getPlannedMode()` is a two-step decision:
+
+1. `buildAutoDownloadPlan(size)` chooses the automatic browser/size default
+2. `applyRouteProfile(route=...)` may override that plan for testing or forced routing
 
 ---
 
@@ -136,6 +148,9 @@ Important nuance:
 - Current automatic writer retry always rebuilds the follow-up request with
   `buildAutomaticWriterResumeUrl()`, so the resulting request is labeled `sw_writer_resume`
   even if the original writer flow started in a no-SW branch family.
+- `getPlannedMode()` is not only browser/size detection in current builds. It first creates the
+  automatic plan from browser + file size, then applies any `route=` override through
+  `applyRouteProfile()`.
 
 ---
 
