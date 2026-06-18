@@ -106,3 +106,6 @@ Here is a real-world example used by a professional photography studio. It inclu
 }
 ```
 *(Note: The `footerNote` HTML has been slightly condensed in this snippet for readability, but fully supports tables, images, and embedded styling).*
+
+Fields Guide:
+<img width="1448" height="1086" alt="BrandingFields" src="https://github.com/user-attachments/assets/e85ac95b-0bce-4168-a9f1-833c82965bd3" />
